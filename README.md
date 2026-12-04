@@ -21,6 +21,7 @@ step, no dependencies, no framework. It works the moment the files are served.
 | `sale-states.html` | Every sale badge explained |
 | `glossary.html` | Term definitions |
 | `faq.html` | Frequently asked questions |
+| `changelog.html` | What's new on punk.fun, newest first |
 | `fun-vs-punk.html` | Redirect to `punk.html`, kept so old links work |
 | `batch-average.html` | Redirect to the one-price section of `pricing.html`; batch-average mode was removed from the contracts |
 | `img/` | Screenshots of the punk.fun app (`.webp`) and diagrams (`.svg`) |
