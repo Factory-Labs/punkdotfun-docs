@@ -415,7 +415,7 @@ summary::after {
     color: var(--accent);
     font-size: 1.2rem;
 }
-details[open] summary::after { content: '\2013'; }
+details[open] summary::after { content: '\2212'; }
 details[open] summary { border-bottom: 1px solid var(--border); }
 .faq-body { padding: 0.95rem 1.2rem 1.1rem; }
 .faq-body p:last-child { margin-bottom: 0; }
