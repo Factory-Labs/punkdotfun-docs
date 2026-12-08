@@ -88,18 +88,19 @@
     </div>
 
     <h2 id="sale-settings">Step 2: Sale settings</h2>
-    <p>Sale settings open on six boxes: five presets and <strong>Advanced</strong>. Each preset is a complete set of sale settings, so one click sets everything except when the sale starts. <strong>Standard</strong> is picked for you, and it's the right choice for most launches.</p>
+    <p>Sale settings open on six presets, with a full-width <strong>Advanced</strong> bar underneath. Each preset is a complete set of sale settings, so one click sets everything except when the sale starts. <strong>Standard</strong> is picked for you, and it's the right choice for most launches.</p>
     <figure class="shot">
-        <img src="img/launch-presets.webp" alt="The sale settings card with six boxes: Nano, Micro, Small, Standard, Large and Advanced, each preset showing its opening FDV in dollars and Standard picked. Underneath, a summary of the Standard sale and the Sale start choices Now, 1h, 6h, 24h and Custom, with Now picked" loading="lazy">
-        <figcaption>The six boxes, with Standard picked. Each preset shows what its opening price values the whole token at, and the line underneath sums up the sale you've picked.</figcaption>
+        <img src="img/launch-presets.webp" alt="The sale settings card with six presets: Pico, Nano, Micro, Small, Standard and Large, each showing its opening FDV in dollars and Standard picked. Below them, a full-width Advanced bar reading Custom settings and expiry, a summary of the Standard sale, and the Sale start choices Now, 1h, 6h, 24h and Custom, with Now picked" loading="lazy">
+        <figcaption>The six presets, with Standard picked and the Advanced bar closed underneath. Each preset shows what its opening price values the whole token at, and the line under the Advanced bar sums up the sale you've picked.</figcaption>
     </figure>
 
-    <h3 id="presets">The five presets</h3>
-    <p>The presets differ only in price: where the price opens, the lowest it can fall to, and how fast it falls while nobody buys. Bigger presets open at a higher price, so the whole token is valued higher from the start. Pick a smaller one if you're testing or expect a small crowd, and a bigger one if your launch is already well known.</p>
+    <h3 id="presets">The six presets</h3>
+    <p>The presets differ mainly in price: where the price opens, the lowest it can fall to, and how fast it falls while nobody buys. <strong>Pico</strong> also takes steeper steps from batch to batch. Bigger presets open at a higher price, so the whole token is valued higher from the start. Pick a smaller one if you're testing or expect a small crowd, and a bigger one if your launch is already well known.</p>
     <div class="table-wrap">
     <table>
         <thead><tr><th>Preset</th><th>Opening price</th><th>Price floor</th><th>Reaches the floor if nobody buys</th></tr></thead>
         <tbody>
+            <tr><td><strong>Pico</strong></td><td>0.025518 gwei</td><td>0.0025518 gwei</td><td>About 3 hours</td></tr>
             <tr><td><strong>Nano</strong></td><td>1 gwei</td><td>0.1 gwei</td><td>About 3 hours</td></tr>
             <tr><td><strong>Micro</strong></td><td>2.5 gwei</td><td>0.25 gwei</td><td>About 2 hours</td></tr>
             <tr><td><strong>Small</strong></td><td>5 gwei</td><td>0.5 gwei</td><td>About 1.5 hours</td></tr>
@@ -108,12 +109,12 @@
         </tbody>
     </table>
     </div>
-    <p>Prices are per token. A gwei is a billionth of an ETH, so Standard opens at 0.00000001 ETH a token. The box shows the same price as the token's value in dollars, called the opening FDV, which moves with the price of ETH.</p>
-    <p>Everything else is the same in every preset: a first batch of 25 million tokens, each batch twice the size of the last and opening at 1.3 times the last one's average price, decay growth of 1.1x, a sale timeout of 1 day, a 1x launch price multiplier and a 5% creator fee. Each setting is explained under <a href="#advanced">Step 3</a>. Press the <strong>i</strong> on a box to see its numbers before you pick it.</p>
-    <p>Some networks have their own limits on these settings. If a preset is outside them, its box says <strong>Not allowed here</strong> and you can't pick it.</p>
+    <p>Prices are per token. A gwei is a billionth of an ETH, so Standard opens at 0.00000001 ETH a token. Each preset shows the same price as the token's value, called the opening FDV. It's in dollars when the app can read the price of ETH, so it moves with that price, and in ETH when it can't.</p>
+    <p>All six presets share the rest: a first batch of 25 million tokens, each batch twice the size of the last, a sale timeout of 1 day, a 1x launch price multiplier and a 5% creator fee, which is 5% of the liquidity reserve or 2.5% of total supply. Every preset except Pico also opens each batch at 1.3 times the last one's average price and has decay growth of 1.1x. Pico uses 2 times and 2x instead. Each setting is explained under <a href="#advanced">Step 3</a>. Press the <strong>i</strong> on a preset to see its numbers before you pick it.</p>
+    <p>Some networks have their own limits on these settings. If a preset is outside them, it says <strong>Not allowed here</strong> and you can't pick it.</p>
 
     <h3 id="sale-start">Sale start</h3>
-    <p>Sale start sits under the presets, and no preset changes it. Pick when buying opens:</p>
+    <p>Sale start sits under the presets and the Advanced bar, and no preset changes it. Pick when buying opens:</p>
     <ul>
         <li><strong>Now</strong> opens the sale as soon as your launch lands. This is picked for you.</li>
         <li><strong>1h</strong>, <strong>6h</strong> or <strong>24h</strong> open it roughly that long after the launch, which gives you time to announce it. The sale shows as <strong>Upcoming</strong> until then.</li>
@@ -125,10 +126,10 @@
     </div>
 
     <h2 id="advanced">Step 3: Advanced</h2>
-    <p>You don't need this unless you want a different shape of sale. Pick <strong>Advanced</strong> to set every number yourself. It starts from the preset you had picked, so you only change what you want. The line under the boxes says which preset you started from, and the picker stays on Advanced while you change the numbers.</p>
+    <p>You don't need this unless you want a different shape of sale. Press the <strong>Advanced</strong> bar under the presets to set every number yourself. It opens the Advanced settings, starting from the preset you had picked, so you only change what you want. The bar then says which preset you started from, such as <strong>From Standard</strong>. While your numbers still match that preset, pressing the bar again closes it and goes back to the preset, if this network allows it. Once you change a number, the bar shows <strong>CUSTOM</strong> and stays open. Set it back and the bar can close again. To drop your own numbers, pick a preset.</p>
     <figure class="shot">
-        <img src="img/launch-advanced.webp" alt="Advanced picked, starting from Standard, with its four sections closed: Sale timeout at 7200 blocks, about 1 day; Pricing at 0.00000001 ETH open and 0.000000001 ETH floor; Batches at 25M first batch, 2x size, 1.3x price and 1.1x decay; and Post-sale and fees at 1x launch price and 5% creator fee" loading="lazy">
-        <figcaption>Advanced, with all four sections closed. Sale timeout and Pricing open by default. A closed section sums up its settings, and you open it to change them.</figcaption>
+        <img src="img/launch-advanced.webp" alt="The Advanced bar open under the six presets, reading From Standard, with its four sections closed: Sale timeout at 7200 blocks, about 1 day; Pricing at 0.00000001 ETH open and 0.000000001 ETH floor; Batches at 25M first batch, 2x size, 1.3x price and 1.1x decay; and Post-sale and fees at 1x launch price and 5% creator fee" loading="lazy">
+        <figcaption>The Advanced bar open, with all four sections closed. Sale timeout and Pricing open by default. A closed section sums up its settings, and you open it to change them.</figcaption>
     </figure>
     <p>Advanced has four sections. The table shows what each setting does and its value on Standard. The multiples also show their allowed range under each box.</p>
     <div class="table-wrap">
