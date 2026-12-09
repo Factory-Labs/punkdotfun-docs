@@ -149,7 +149,7 @@
             <tr><th colspan="3" scope="rowgroup">Batches</th></tr>
             <tr><td>First batch size</td><td>How many tokens are in the first batch. At 25 million, the 500 million on sale fill in five batches.</td><td>25,000,000</td></tr>
             <tr><td>Batch size growth</td><td>How many times bigger each batch is than the last. 1.3x to 3x.</td><td>2x</td></tr>
-            <tr><td>Batch price growth</td><td>Each batch's opening price as a multiple of the average price paid in the batch before. Never below the price floor. 1.3x to 3x.</td><td>1.3x</td></tr>
+            <tr><td>Batch price growth</td><td>Each batch's opening price as a multiple of the average price paid in the batch before, weighted by tokens bought, not the batch's final price. Never below the price floor. 1.3x to 3x.</td><td>1.3x</td></tr>
             <tr><td>Decay growth</td><td>How the decay rate changes from batch to batch. Only matters if decay is above zero. 0.5x to 3x.</td><td>1.1x</td></tr>
         </tbody>
         <tbody>
@@ -170,7 +170,7 @@
 
     <div class="callout tip">
         <span class="callout-label">What you don't control</span>
-        <p>The platform fee, the 50/50 split, the 1 billion supply and where the liquidity goes are all fixed by the protocol. That's deliberate: buyers can rely on those being the same for every launch.</p>
+        <p>The platform fee, the 50/50 split, the 1 billion supply and where the liquidity goes are all set by the protocol, not by the creator. The supply is fixed in the token's contract. The fee, the split and where the liquidity goes are fixed in each sale's contract when it's created. That's deliberate: no creator can change them, so buyers can rely on them.</p>
     </div>
 
     <h2>Step 4: Launch</h2>
