@@ -9,7 +9,7 @@ function toggleMenu() {
     var path = window.location.pathname.split('/').pop() || 'index.html';
     document.querySelectorAll('.nav-link').forEach(function (a) {
         var href = a.getAttribute('href');
-        if (href === path || (path === '' && href === 'index.html')) {
+        if (href === path || (path === 'index.html' && href === './')) {
             a.classList.add('active');
         }
     });
