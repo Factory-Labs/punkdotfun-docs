@@ -1,0 +1,35 @@
+# punk.fun Documentation
+
+> Plain-English guides to punk.fun, where creators launch tokens in batched auctions on Ethereum and buyers pay one price per batch, or can take back exactly what they paid if the sale doesn't sell out.
+
+## Start here
+
+- [Overview](https://factory-labs.github.io/punkdotfun-docs/): What punk.fun is, who it's for and where to start reading.
+- [How it works](https://factory-labs.github.io/punkdotfun-docs/how-it-works.html): The full life of a launch, from creating the token and the 50/50 split to the batched auction and the two ways a sale ends.
+- [Punk](https://factory-labs.github.io/punkdotfun-docs/punk.html): Punk, the analytical side of punk.fun, which is coming soon.
+- [Use with AI](https://factory-labs.github.io/punkdotfun-docs/use-with-ai.html): How to use punk.fun with ChatGPT, Claude or an AI agent through the read-only guide at punk.fun/skill.md.
+
+## For buyers
+
+- [Buy in an auction](https://factory-labs.github.io/punkdotfun-docs/buy-in-an-auction.html): How to buy in a sale, how the price moves, the price limit and claiming your tokens.
+- [Pricing](https://factory-labs.github.io/punkdotfun-docs/pricing.html): Batches, batch growth, price decay, the price floor and how to read the auction chart.
+- [When a sale doesn't sell out](https://factory-labs.github.io/punkdotfun-docs/refunds.html): Buying stops at the deadline and every buyer withdraws exactly what they paid.
+- [Claiming and after the sale](https://factory-labs.github.io/punkdotfun-docs/after-the-sale.html): What happens at sellout: fees, the Uniswap pool, locked liquidity and claiming your tokens.
+
+## For creators
+
+- [Launch a token](https://factory-labs.github.io/punkdotfun-docs/launch-a-token.html): A walkthrough of the sale presets, every Advanced setting, launching in one signature and how the sale ends.
+- [Fees and who gets what](https://factory-labs.github.io/punkdotfun-docs/fees.html): 5% of the ETH to the platform and a fee in tokens to the creator, both only when a sale sells out.
+- [The pool at sellout](https://factory-labs.github.io/punkdotfun-docs/the-pool.html): What goes into the Uniswap pool, how the opening price is set from the average price paid, and the launch price multiplier.
+
+## Reference
+
+- [Sale states](https://factory-labs.github.io/punkdotfun-docs/sale-states.html): Every badge a sale can show, what it means and what you can do.
+- [Glossary](https://factory-labs.github.io/punkdotfun-docs/glossary.html): Plain-English definitions of the terms used on punk.fun.
+- [FAQ](https://factory-labs.github.io/punkdotfun-docs/faq.html): Answers to common questions about buying, launching, fees, refunds and risk.
+- [Changelog](https://factory-labs.github.io/punkdotfun-docs/changelog.html): What's new on punk.fun, newest first.
+
+## Optional
+
+- [punk.fun llms.txt](https://punk.fun/llms.txt): The app's own index for language models.
+- [punk.fun skill.md](https://punk.fun/skill.md): The read-only guide an AI assistant or agent reads to answer punk.fun questions with live sale data.
