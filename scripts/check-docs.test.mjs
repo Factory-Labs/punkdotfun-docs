@@ -25,7 +25,21 @@ function page(body, css = 'styles.css') {
   return `<!doctype html>\n<html>\n<head><link rel="stylesheet" href="${css}"></head>\n<body>\n${body}\n</body>\n</html>\n`;
 }
 
-/** Writes a small clean site, with overrides applied, and returns its root. */
+const BASE = 'https://docs.punk.fun/';
+const addressOf = (rel) => BASE + rel.replace(/(^|\/)index\.html$/, '$1');
+const sitemap = (...urls) => `<urlset>\n${urls.map((u) => `<url><loc>${u}</loc></url>\n`).join('')}</urlset>\n`;
+const llms = (...urls) => `# Docs\n\n${urls.map((u) => `- [Page](${u}): A page.\n`).join('')}`;
+const ldTag = (data) => `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+
+/** Adds a page's own canonical link and JSON-LD on an existing line, unless the fixture has its own. */
+function withHead(rel, html) {
+  let tags = '';
+  if (!html.includes('rel="canonical"')) tags += `<link rel="canonical" href="${addressOf(rel)}">`;
+  if (!html.includes('application/ld+json')) tags += ldTag({ url: addressOf(rel) });
+  return html.includes('</head>') ? html.replace('</head>', () => `${tags}</head>`) : html + tags;
+}
+
+/** Writes a small clean site, with overrides applied and every content page listed, and returns its root. */
 function site(overrides = {}) {
   const root = mkdtempSync(join(tmpdir(), 'check-docs-'));
   roots.push(root);
@@ -45,10 +59,17 @@ function site(overrides = {}) {
     'sub/index.html': page('<a href="../index.html#top">Back</a>', '../styles.css'),
     'styles.css': "@import url('https://fonts.example.com/x.css');\nbody { background: url(\"img/a.png\"); }\n",
     'README.md': '# Docs for punk.fun\n\nPlain text - no fancy dashes.\n',
+    CNAME: 'docs.punk.fun\n',
+    'robots.txt': 'User-agent: *\nAllow: /\n\nSitemap: https://docs.punk.fun/sitemap.xml\n',
     'img/a.png': 'png',
     'img/b.png': 'png',
     ...overrides,
   };
+  // As in the checker, a refresh with a target makes a page a redirect, which needs no listing.
+  const pages = Object.keys(files).filter((rel) => /\.html?$/i.test(rel) && files[rel] !== null && !/http-equiv="?refresh"? content="?[\d.]+[^\d."]/.test(files[rel]));
+  for (const rel of pages) files[rel] = withHead(rel, files[rel]);
+  if (files['sitemap.xml'] === undefined) files['sitemap.xml'] = sitemap(...pages.map(addressOf));
+  if (files['llms.txt'] === undefined) files['llms.txt'] = llms(...pages.map(addressOf), 'https://punk.fun/llms.txt');
   for (const [rel, content] of Object.entries(files)) {
     if (content === null) continue;
     mkdirSync(dirname(join(root, rel)), { recursive: true });
@@ -80,8 +101,12 @@ describe('git checkouts', () => {
     mkdirSync(join(root, '.claude'));
     writeFileSync(join(root, '.claude', 'notes.md'), `Local ${EM} notes\n`);
     assert.deepEqual(checkDocs(root), []);
-    writeFileSync(join(root, 'new.html'), page('<h2 id="n">New</h2>'));
-    writeFileSync(join(root, 'guide.html'), page('<h2 id="start">Start</h2>\n<a href="new.html#n">New</a>'));
+    writeFileSync(join(root, 'new.html'), withHead('new.html', page('<h2 id="n">New</h2>')));
+    writeFileSync(join(root, 'guide.html'), withHead('guide.html', page('<h2 id="start">Start</h2>\n<a href="new.html#n">New</a>')));
+    assert.deepEqual(checkDocs(root).map((f) => f.file), ['llms.txt', 'sitemap.xml']);
+    const urls = ['index.html', 'guide.html', 'sub/index.html', 'new.html'].map(addressOf);
+    writeFileSync(join(root, 'sitemap.xml'), sitemap(...urls));
+    writeFileSync(join(root, 'llms.txt'), llms(...urls));
     assert.deepEqual(checkDocs(root), []);
     git('add', '-f', '.claude/notes.md');
     assert.deepEqual(checks(checkDocs(root)), ['dash']);
@@ -110,7 +135,7 @@ describe('internal links', () => {
     assert.deepEqual(checks(checkDocs(root)), ['link']);
   });
 
-  test('flags root-absolute links, which skip the project-page base path', () => {
+  test('flags root-absolute links, which break when a page is opened locally', () => {
     const root = site({ 'guide.html': page('<h2 id="start">Start</h2>\n<a href="/index.html">Home</a>') });
     assert.deepEqual(checks(checkDocs(root)), ['link']);
   });
@@ -215,29 +240,14 @@ describe('internal links', () => {
     assert.equal(failures[0].file, 'img/d.svg');
   });
 
-  test('flags a wrong-case project path and an image src of "#"', () => {
-    const body = '<a href="https://factory-labs.github.io/Punkdotfun-docs/guide.html">A</a>\n<img src="#" alt="">';
-    assert.deepEqual(checks(checkDocs(site({ 'guide.html': page(`<h2 id="start">Start</h2>\n${body}`) }))), ['link', 'asset']);
-  });
-
-  test('flags near misses of the site base URL', () => {
-    const urls = [
-      'https://factory-labs.github.io/punkdotfun-doc/guide.html',
-      'https://factory-labs.github.io/punkdofun-docs/guide.html',
-      'https://factory-labs.github.io/guide.html',
-      'https://factory-labs.github.io/another-project/',
-      'https://factory-labs.github.io/punkdotfun-dev/',
-      'https://docs.punk.fun/guide.html',
-      'https://factory-labs.github.io/img/a.png',
-    ];
-    const body = urls.map((u) => `<a href="${u}">x</a>`).join('\n');
-    assert.deepEqual(checks(checkDocs(site({ 'guide.html': page(`<h2 id="start">Start</h2>\n${body}`) }))), ['link', 'link', 'link', 'link', 'asset']);
+  test('flags an image src of "#"', () => {
+    assert.deepEqual(checks(checkDocs(site({ 'guide.html': page('<h2 id="start">Start</h2>\n<img src="#" alt="">') }))), ['asset']);
   });
 
   test('treats <link rel=stylesheet>, src="?x", form action and object data correctly', () => {
     const body = [
       '<link rel="stylesheet" href="index">',
-      '<link rel="canonical" href="index">',
+      '<link rel="alternate" href="index">',
       '<img src="?v=2" alt="">',
       '<form action="nope.html"></form><object data="nope.svg"></object>',
       '<a href="x.html?a=&constructor;">C</a>',
@@ -320,13 +330,6 @@ describe('internal links', () => {
     ]);
   });
 
-  test('flags github.io page URLs that omit the project path, and allows sibling projects', () => {
-    const urls = ['https://factory-labs.github.io/pricingg.html#one-price', 'https://factory-labs.github.io/other-project/'];
-    const body = urls.map((u) => `<a href="${u}">x</a>`).join('\n');
-    const failures = checkDocs(site({ 'guide.html': page(`<h2 id="start">Start</h2>\n${body}`) }));
-    assert.deepEqual(failures.map((f) => f.message.split('"')[1]), [urls[0]]);
-  });
-
   test('flags a base href, which the checker does not model', () => {
     const root = site({ 'guide.html': page('<base href="sub/">\n<h2 id="start">Start</h2>') });
     assert.deepEqual(checks(checkDocs(root)), ['link']);
@@ -335,7 +338,8 @@ describe('internal links', () => {
   test('follows symlinked files', { skip: process.platform === 'win32' }, () => {
     const root = site({ 'guide.html': page('<h2 id="start">Start</h2>\n<a href="alias.html#start">A</a>') });
     symlinkSync(join(root, 'guide.html'), join(root, 'alias.html'));
-    assert.deepEqual(checkDocs(root), []);
+    // The alias is a copy with another page's address, so only its 'domain' checks fail.
+    assert.deepEqual(checkDocs(root).filter((f) => f.check !== 'domain'), []);
   });
 
   test('follows a symlinked folder without hiding the real one, and stays inside the root', { skip: process.platform === 'win32' }, () => {
@@ -343,7 +347,9 @@ describe('internal links', () => {
     symlinkSync(join(root, 'v2'), join(root, 'latest'));
     symlinkSync(tmpdir(), join(root, 'outside'));
     symlinkSync(root, join(root, 'loop'));
-    assert.deepEqual(checkDocs(root), []);
+    const failures = checkDocs(root);
+    assert.deepEqual(failures.filter((f) => f.check !== 'domain'), []);
+    assert.ok(failures.every((f) => `${f.file} ${f.message}`.includes('latest/')));
   });
 
   test('flags a missing stylesheet, an empty stylesheet href and an empty image src', () => {
@@ -358,20 +364,23 @@ describe('internal links', () => {
     assert.deepEqual(checkDocs(root), []);
   });
 
-  test('flags social card URLs that nearly match the site base, and allows real external hosts', () => {
-    const meta = '<meta property="og:image" content="https://factory-labs.github.io/punkdotfun-doc/img/a.png">';
-    const root = site({ 'guide.html': page(`<h2 id="start">Start</h2>\n${meta}`) });
-    assert.deepEqual(checks(checkDocs(root)), ['asset']);
-    const cdn = '<meta property="og:image" content="https://cdn.example.com/card.png">';
-    assert.deepEqual(checkDocs(site({ 'guide.html': page(`<h2 id="start">Start</h2>\n${cdn}`) })), []);
+  test('requires og:image and twitter:image to be files on this site', () => {
+    for (const attr of ['property="og:image"', 'name="twitter:image"']) {
+      const image = (url) => site({ 'guide.html': page(`<h2 id="start">Start</h2>\n<meta ${attr} content="${url}">`) });
+      assert.deepEqual(checkDocs(image('https://docs.punk.fun/img/a.png')), []);
+      assert.deepEqual(checks(checkDocs(image('https://docs.punk.fun/img/gone.png'))), ['asset']);
+      for (const url of ['https://doc.punk.fun/img/a.png', 'https://cdn.example.com/card.png', 'img/a.png']) {
+        assert.deepEqual(checks(checkDocs(image(url))), ['domain'], url);
+      }
+    }
   });
 
-  test('flags the project name with an extension, and checks .htm pages', () => {
+  test('checks .htm pages', () => {
     const root = site({
-      'guide.html': page('<h2 id="start">Start</h2>\n<a href="https://factory-labs.github.io/punkdotfun-docs.html">Docs</a>\n<a href="old.htm#x">Old</a>'),
+      'guide.html': page('<h2 id="start">Start</h2>\n<a href="old.htm#x">Old</a>'),
       'old.htm': page('<h2 id="x">Old</h2>\n<a href="missing.html">M</a>'),
     });
-    assert.deepEqual(checks(checkDocs(root)), ['link', 'link']);
+    assert.deepEqual(checks(checkDocs(root)), ['link']);
   });
 
   test('reports a base href once', () => {
@@ -393,16 +402,16 @@ describe('internal links', () => {
 
   test('checks absolute URLs on the site itself as local paths', () => {
     const good = [
-      '<a href="https://factory-labs.github.io/punkdotfun-docs/guide.html#start">A</a>',
-      '<a href="https://factory-labs.github.io/punkdotfun-docs/">B</a>',
-      '<meta property="og:url" content="https://factory-labs.github.io/punkdotfun-docs/guide.html">',
-      '<meta property="og:image" content="https://factory-labs.github.io/punkdotfun-docs/img/a.png">',
+      '<a href="https://docs.punk.fun/guide.html#start">A</a>',
+      '<a href="https://docs.punk.fun/">B</a>',
+      '<meta property="og:url" content="https://docs.punk.fun/guide.html">',
+      '<meta property="og:image" content="https://docs.punk.fun/img/a.png">',
     ].join('\n');
     assert.deepEqual(checkDocs(site({ 'guide.html': page(`<h2 id="start">Start</h2>\n${good}`) })), []);
     const bad = [
-      '<a href="https://factory-labs.github.io/punkdotfun-docs/missing.html">A</a>',
-      '<a href="https://factory-labs.github.io/punkdotfun-docs#nope">B</a>',
-      '<meta property="og:image" content="https://factory-labs.github.io/punkdotfun-docs/img/og.png">',
+      '<a href="https://docs.punk.fun/missing.html">A</a>',
+      '<a href="https://docs.punk.fun#nope">B</a>',
+      '<meta property="og:image" content="https://docs.punk.fun/img/og.png">',
     ].join('\n');
     assert.deepEqual(checks(checkDocs(site({ 'guide.html': page(`<h2 id="start">Start</h2>\n${bad}`) }))), ['link', 'anchor', 'asset']);
   });
@@ -415,6 +424,185 @@ describe('internal links', () => {
   test('passes when the fragment exists', () => {
     const root = site({ 'guide.html': page('<h2 id="start">Start</h2>\n<a href="index.html#top">Home</a>') });
     assert.deepEqual(checkDocs(root), []);
+  });
+});
+
+describe('custom domain', () => {
+  const OLD = 'https://factory-labs.github.io/punkdotfun-docs/';
+  const guide = (extra) => site({ 'guide.html': page(`<h2 id="start">Start</h2>\n${extra}`) });
+  const at = (failures) => failures.map((f) => `${f.file} ${f.check}`);
+
+  test('requires a root CNAME that holds only the domain', () => {
+    assert.deepEqual(checkDocs(site({ CNAME: 'docs.punk.fun' })), []);
+    const bad = [null, '', 'punk.fun\n', 'https://docs.punk.fun\n', 'docs.punk.fun\nwww.punk.fun\n', '\ndocs.punk.fun\n'];
+    for (const CNAME of bad) assert.deepEqual(at(checkDocs(site({ CNAME }))), ['CNAME domain'], JSON.stringify(CNAME));
+  });
+
+  test('requires a robots.txt that points to the sitemap on the domain', () => {
+    const bad = [null, 'User-agent: *\nAllow: /\n', `Sitemap: ${OLD}sitemap.xml\n`, '# Sitemap: https://docs.punk.fun/sitemap.xml\n', 'Sitemap: http://docs.punk.fun/sitemap.xml\n', 'User-agent: *\nDisallow: /\nSitemap: https://docs.punk.fun/sitemap.xml\n'];
+    for (const robots of bad) assert.ok(at(checkDocs(site({ 'robots.txt': robots }))).includes('robots.txt domain'), String(robots));
+  });
+
+  test('requires sitemap.xml and llms.txt to list live pages on the domain', () => {
+    const all = ['index.html', 'guide.html', 'sub/index.html'].map(addressOf);
+    const map = (url) => site({ 'sitemap.xml': sitemap(...all, url) });
+    const ai = (url) => site({ 'llms.txt': llms(...all, url) });
+    for (const [file, make] of [['sitemap.xml', map], ['llms.txt', ai]]) {
+      assert.deepEqual(checkDocs(make('https://docs.punk.fun/guide.html')), []);
+      assert.deepEqual(at(checkDocs(make('https://docs.punk.fun/gone.html'))), [`${file} link`]);
+      for (const url of ['https://doc.punk.fun/guide.html', 'http://docs.punk.fun/guide.html', 'guide.html']) {
+        assert.deepEqual(at(checkDocs(make(url))), [`${file} domain`], url);
+      }
+      assert.deepEqual(at(checkDocs(site({ [file]: null }))), [`${file} domain`]);
+      assert.deepEqual(at(checkDocs(site({ [file]: 'empty\n' }))), all.map(() => `${file} domain`));
+    }
+  });
+
+  test('requires canonical and og:url to match the address of the page, except on redirects', () => {
+    for (const tag of [(u) => `<link rel="canonical" href="${u}">`, (u) => `<meta property="og:url" content="${u}">`]) {
+      assert.deepEqual(checkDocs(guide(tag('https://docs.punk.fun/guide.html'))), []);
+      assert.deepEqual(at(checkDocs(guide(tag('https://docs.punk.fun/gone.html')))), ['guide.html domain']);
+      for (const url of ['https://docs.punk.fun/', 'guide.html', 'https://punk.fun/guide.html', 'http://docs.punk.fun/guide.html', '']) {
+        assert.deepEqual(at(checkDocs(guide(tag(url)))), ['guide.html domain'], url);
+      }
+    }
+    const old = (url) => site({ 'old.html': `<meta http-equiv="refresh" content="0; url=guide.html">\n<link rel="canonical" href="${url}">\n` });
+    assert.deepEqual(checkDocs(old('https://docs.punk.fun/guide.html')), []);
+    assert.deepEqual(at(checkDocs(old('https://docs.punk.fun/gone.html'))), ['old.html link']);
+    const sub = (url) => site({ 'sub/index.html': page(`<link rel="canonical" href="${url}">`, '../styles.css') });
+    assert.deepEqual(checkDocs(sub('https://docs.punk.fun/sub/')), []);
+    assert.deepEqual(at(checkDocs(sub('https://docs.punk.fun/sub/index.html'))), ['sub/index.html domain']);
+  });
+
+  test('requires JSON-LD URLs to be on the domain, and allows the app as a "url"', () => {
+    const ld = (data) => guide(`<script type="application/ld+json">\n${JSON.stringify(data, null, 2)}\n</script>${ldTag({ url: `${BASE}guide.html` })}`);
+    const good = { '@context': 'https://schema.org', '@id': 'https://docs.punk.fun/guide.html#page', url: 'https://punk.fun/', logo: 'https://docs.punk.fun/img/a.png', item: 'https://docs.punk.fun/' };
+    assert.deepEqual(checkDocs(ld(good)), []);
+    const bad = { '@id': 'https://punk.fun/#website', url: 'https://example.com/', logo: 'https://docs.punk.fun/img/gone.png', item: 'https://docs.punk.fun/gone.html' };
+    const failures = checkDocs(ld(bad));
+    assert.deepEqual(checks(failures), ['domain', 'domain', 'asset', 'link']);
+    assert.deepEqual(failures.map((f) => f.line), [8, 9, 10, 11]);
+    assert.deepEqual(checks(checkDocs(ld({ image: ['https://doc.punk.fun/a.png'], contentUrl: 'https://docs.punk.fun/img/gone.png', sameAs: ['https://x.com/a'], license: 'https://example.com/l' }))), ['domain', 'asset']);
+    assert.deepEqual(at(checkDocs(guide('<script type="application/ld+json">{ "a": 1, }</script>'))), ['guide.html domain']);
+  });
+
+  test('requires every content page in sitemap.xml and llms.txt, but no redirect', () => {
+    const all = ['index.html', 'guide.html', 'sub/index.html'].map(addressOf);
+    const old = '<meta http-equiv="refresh" content="0; url=guide.html">\n';
+    assert.deepEqual(checkDocs(site({ 'old.html': old, 'sitemap.xml': sitemap(...all), 'llms.txt': llms(...all) })), []);
+    for (const [file, make] of [['sitemap.xml', sitemap], ['llms.txt', llms]]) {
+      for (const url of all) {
+        const failures = checkDocs(site({ [file]: make(...all.filter((u) => u !== url)) }));
+        assert.deepEqual(at(failures), [`${file} domain`], url);
+        assert.ok(failures[0].message.endsWith(`does not list ${url}`), failures[0].message);
+      }
+      // A commented-out entry, or the same page under another address, does not count.
+      const rest = all.slice(1);
+      assert.deepEqual(at(checkDocs(site({ [file]: `${make(...rest)}<!-- ${make(all[0])} -->\n` }))), [`${file} domain`]);
+      assert.deepEqual(at(checkDocs(site({ [file]: make(...rest, `${BASE}index.html`) }))), [`${file} domain`, `${file} domain`]);
+      // Redirects and second addresses of a page stay out of the lists; other files may be in them.
+      for (const url of ['old.html', 'index.html', 'guide', 'sub', 'guide.html?a=1']) {
+        assert.deepEqual(at(checkDocs(site({ 'old.html': old, [file]: make(...all, BASE + url) }))), [`${file} domain`], url);
+      }
+      assert.deepEqual(checkDocs(site({ [file]: make(...all, `${BASE}img/a.png`) })), []);
+    }
+    assert.deepEqual(checkDocs(site({ 'llms.txt': llms(...all, `${BASE}guide.html#start`) })), []);
+    assert.deepEqual(at(checkDocs(site({ 'sitemap.xml': sitemap(...all, `${BASE}guide.html#start`) }))), ['sitemap.xml domain']);
+    // A timed reload is still a content page.
+    const timer = site({ 'timer.html': '<meta http-equiv="refresh" content="30">\n', 'sitemap.xml': sitemap(...all) });
+    assert.deepEqual(at(checkDocs(timer)), ['sitemap.xml domain']);
+  });
+
+  test('exempts pages that must not be indexed', () => {
+    const lists = { 'sitemap.xml': sitemap(...['index.html', 'guide.html', 'sub/index.html'].map(addressOf)) };
+    lists['llms.txt'] = llms(...['index.html', 'guide.html', 'sub/index.html'].map(addressOf));
+    const noindex = '<meta name="robots" content="noindex, follow">\n';
+    const exempt = { '404.html': 'Not found\n', 'google12ab.html': 'google-site-verification: google12ab.html\n', 'draft.html': noindex };
+    assert.deepEqual(checkDocs(site({ ...lists, ...exempt })), []);
+    assert.deepEqual(at(checkDocs(site({ ...lists, 'google-guide.html': 'x\n' }))), ['llms.txt domain', 'sitemap.xml domain']);
+    // A listed page cannot be turned off by accident.
+    assert.deepEqual(at(checkDocs(site({ ...lists, 'guide.html': page(`${noindex}<h2 id="start">Start</h2>`) }))), ['llms.txt domain', 'sitemap.xml domain']);
+  });
+
+  test('requires a canonical link on every content page', () => {
+    const html = page(`<!-- <link rel="canonical" href="${BASE}guide.html"> -->`);
+    const failures = checkDocs(site({ 'guide.html': html, 'index.html': page('<h1 id="top">Home</h1>') }));
+    assert.deepEqual(at(failures), ['guide.html domain']);
+    assert.match(failures[0].message, /no canonical link/);
+  });
+
+  test('requires JSON-LD that parses and has the address of the page as its "url"', () => {
+    const own = { '@type': 'TechArticle', url: `${BASE}guide.html`, isPartOf: { '@type': 'WebSite', url: BASE } };
+    for (const data of [own, [own], { '@graph': [own, { '@type': 'BreadcrumbList' }] }]) assert.deepEqual(checkDocs(guide(ldTag(data))), []);
+    const wrong = [{ ...own, url: BASE }, { ...own, url: 'https://punk.fun/' }, { ...own, url: undefined }, { url: BASE, mentions: own }, null, 'x'];
+    for (const data of wrong) {
+      const failures = checkDocs(guide(ldTag(data)));
+      assert.deepEqual(at(failures), ['guide.html domain'], JSON.stringify(data));
+      assert.match(failures[0].message, /no JSON-LD item has this page's address/);
+    }
+    const comma = checkDocs(guide(ldTag(own).replace('}</script>', ',}</script>')));
+    assert.deepEqual(at(comma), ['guide.html domain']);
+    assert.match(comma[0].message, /does not parse/);
+    assert.deepEqual(at(checkDocs(guide(`<!-- ${ldTag(own)} -->`))), ['guide.html domain']);
+  });
+
+  test('reads JSON-LD only from live script tags', () => {
+    const own = ldTag({ url: `${BASE}guide.html` });
+    const bad = ldTag({ url: `${BASE}gone.html` });
+    // A "<!--" in a script string does not hide the block after it.
+    assert.deepEqual(at(checkDocs(guide(`<script>var s = "<!--";</script>\n${own}${bad}\n<!-- c -->`))), ['guide.html link']);
+    assert.deepEqual(checkDocs(guide(`${own}\n<textarea>${bad}</textarea>\n<!-- ${bad} -->\n<script>var s = '${bad.replace('</script>', '')}';</script>`)), []);
+    assert.deepEqual(at(checkDocs(guide(`<textarea>${own}</textarea>`))), ['guide.html domain']);
+  });
+
+  test('refuses a page address where an image file is needed', () => {
+    const own = ldTag({ url: `${BASE}guide.html` });
+    for (const url of [BASE, `${BASE}guide`, `${BASE}guide.html`, `${BASE}sub`, `${BASE}sub/`]) {
+      for (const prop of ['og:image', 'twitter:image']) assert.deepEqual(at(checkDocs(guide(`<meta property="${prop}" content="${url}">`))), ['guide.html asset'], url);
+      for (const data of [{ logo: url }, { image: [url] }, { contentUrl: url }, { logo: { '@type': 'ImageObject', url } }]) {
+        assert.deepEqual(at(checkDocs(guide(own + ldTag(data)))), ['guide.html asset'], JSON.stringify(data));
+      }
+    }
+    assert.deepEqual(checkDocs(guide(own + ldTag({ logo: { url: `${BASE}img/a.png` }, item: `${BASE}guide` }))), []);
+  });
+
+  test('flags a malformed path on the site, which is not an external URL', () => {
+    for (const path of ['//gone.html', 'foo:bar', '/guide.html']) {
+      assert.deepEqual(at(checkDocs(guide(`<a href="${BASE}${path}">A</a>`))), ['guide.html link'], path);
+    }
+  });
+
+  test('accepts a CNAME with a Windows line ending', () => {
+    assert.deepEqual(checkDocs(site({ CNAME: 'docs.punk.fun\r\n' })), []);
+    assert.deepEqual(at(checkDocs(site({ CNAME: 'docs.punk.fun\r\n\r\n' }))), ['CNAME domain']);
+  });
+
+  test('reads llms.txt links that have a title, spaces or angle brackets', () => {
+    const all = ['index.html', 'guide.html', 'sub/index.html'].map(addressOf);
+    const forms = [(u) => `[X](${u} "Title")`, (u) => `[X](${u} 'Title')`, (u) => `[X]( ${u} )`, (u) => `[X](<${u}>)`, (u) => `[X](<${u}> "Title (x)")`];
+    for (const form of forms) {
+      assert.deepEqual(checkDocs(site({ 'llms.txt': all.map(form).join('\n') })), [], form('u'));
+      const failures = checkDocs(site({ 'llms.txt': `${llms(...all)}${form(`${BASE}gone.html`)}\n` }));
+      assert.deepEqual(at(failures), ['llms.txt link'], form('u'));
+    }
+  });
+
+  test('flags the old GitHub address anywhere in site files, but not sibling projects', () => {
+    const root = site({
+      'guide.html': page(`<h2 id="start">Start</h2>\n<a href="${OLD}guide.html">A</a>\n<!-- ${OLD.toUpperCase()} -->`),
+      'README.md': `See ${OLD.slice(8, -1)}.\n`,
+      'app.js': `const u = "${OLD.replaceAll('/', '\\/')}";\n`,
+      'styles.css': `/* ${OLD} */\n`,
+      'sub/index.html': page('<a href="https://factory-labs.github.io/other-project/">B</a>', '../styles.css'),
+    });
+    assert.deepEqual(at(checkDocs(root)), ['app.js domain', 'guide.html domain', 'guide.html domain', 'README.md domain', 'styles.css domain']);
+  });
+
+  test('refuses other forms and near misses of the domain in links', () => {
+    const urls = ['http://docs.punk.fun/guide.html', '//docs.punk.fun/guide.html', 'https://docs.punk.fun:443/guide.html', 'https://doc.punk.fun/guide.html', 'https://factory-labs.github.io/guide.html', 'https://factory-labs.github.io/punkdotfun-doc/guide.html', 'https://factory-labs.github.io/img/a.png'];
+    const failures = checkDocs(guide(urls.map((u) => `<a href="${u}">x</a>`).join('\n')));
+    assert.deepEqual(failures.map((f) => f.message.split('"')[1]), urls);
+    assert.deepEqual(checkDocs(guide('<a href="https://status.punk.fun/">A</a> <a href="https://punk.fun/create">B</a>')), []);
   });
 });
 
