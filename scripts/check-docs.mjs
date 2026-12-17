@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks the docs site for broken links, missing assets, dashes and brand spelling.
+// Checks the docs site for broken links, missing assets, custom domain URLs, dashes and brand spelling.
 // Usage: node scripts/check-docs.mjs [root]. Exits 1 and prints file:line:col for every failure.
 
 import { execFileSync } from 'node:child_process';
@@ -32,10 +32,23 @@ const CSS_URL_ATTRS = new Set(['fill', 'stroke', 'marker-start', 'marker-mid', '
 const FRAME_TAGS = new Set(['iframe', 'frame', 'embed', 'object']);
 // <link rel> values that point at a page; every other <link href> is an asset.
 const PAGE_RELS = new Set(['canonical', 'alternate', 'next', 'prev', 'help', 'author', 'license']);
-// The site's own absolute base (the GitHub project page), checked as local paths. docs/CNAME is not
-// at the root, so the custom domain does not resolve and links to it fail (see CUSTOM_DOMAIN_RE).
-const CUSTOM_DOMAIN_RE = /^(?:https?:)?\/\/docs\.punk\.fun(?=[:/?#]|$)/i;
-const SITE_BASE_RE = /^(?:(?:https:)?\/\/factory-labs\.github\.io(?::443)?|(?:http:)?\/\/factory-labs\.github\.io(?::80)?)\/punkdotfun-docs(?=[/?#]|$)\/?/i;
+// The site's own address, set by the root CNAME file. URLs on it are checked as local paths.
+const DOMAIN = 'docs.punk.fun';
+const SITE_URL = `https://${DOMAIN}/`;
+const HOST = DOMAIN.replaceAll('.', '\\.');
+const SITE_BASE_RE = new RegExp(`^https://${HOST}(?=[/?#]|$)/?`, 'i');
+// The site's host in any form, so http, protocol-relative and port variants can be refused.
+const SITE_HOST_RE = new RegExp(`^(?:https?:)?//${HOST}(?=[:/?#]|$)`, 'i');
+// Likely typos of the site's address: a misspelt "docs" subdomain, or a docs page, image or project on the old host.
+const NEAR_MISS_RE = /^(?:https?:)?\/\/(?:(?:doc|dos|dcs|dosc|dcos|odcs|docss)\.punk\.fun(?=[:/?#]|$)|factory-labs\.github\.io(?::\d+)?\/(?:img\/|(?!punkdotfun-docs(?![\w-]))punk[^/?#]*-do|[^/?#]+\.[a-z0-9]+(?=[?#]|$)))/i;
+// The address before the custom domain, flagged anywhere in a site file (not .mjs, as this script names it).
+const OLD_BASE_RE = /factory-labs\.github\.io(?::\d+)?(?:\\?\/)+punkdotfun-docs(?![\w-])/gi;
+// The app's own address, the only other host that a JSON-LD "url" and llms.txt links may use.
+const APP_URL = 'https://punk.fun/';
+const SCRIPT_BLOCK_RE = /(<script(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*?)<\/script\s*>/gi;
+// JSON-LD keys that must hold a page or a file on this site ("url" may also be the app's); other keys are not checked.
+const LD_PAGE_KEYS = new Set(['@id', 'item', 'url']);
+const LD_ASSET_KEYS = new Set(['logo', 'image', 'contentUrl']);
 const META_URL_PROPS = new Set(['og:image', 'og:url', 'twitter:image']);
 // The entity-quoted forms only occur in style attributes, whose values are HTML-encoded.
 const CSS_URL_RE = /url\(\s*(?:"([^"]*)"|'([^']*)'|&(?:quot|apos|#0*3[49]|#x0*2[27]);([\s\S]*?)&(?:quot|apos|#0*3[49]|#x0*2[27]);|((?:\\.|[^)'"\s\\])*))\s*\)/gi;
@@ -91,17 +104,6 @@ function* imageSetStrings(css) {
   }
 }
 
-/** Levenshtein distance, used to spot typos of the site's own project path. */
-function editDistance(a, b) {
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    prev = row;
-  }
-  return prev[b.length];
-}
-
 /** Lists every file under root as a posix path relative to root, skipping SKIP_DIRS. */
 function walk(root, dir = root, out = [], chain = [realpathSync(root)]) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -146,14 +148,14 @@ function lineIndex(text) {
 const blank = (m) => m.replace(/[^\n]/g, ' ');
 
 /** Blanks comments and raw-text bodies (script, textarea, title, xmp), plus style and template unless kept. */
-function markupOnly(html, { keepStyle = false, keepTemplate = false } = {}) {
+function markupOnly(html, { keepStyle = false, keepTemplate = false, keepJsonLd = false } = {}) {
   // One pass, so whichever starts first wins: "<!--" in a script string is not a comment.
   const re = /<!--(?:-?>|[\s\S]*?(?:--!?>|$))|(<(script|style|textarea|title|xmp|template)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*?)(<\/\2\s*>|$)/gi;
   return html.replace(re, (m, open, name, body, close) => {
     if (!open) return blank(m);
     const tag = name.toLowerCase();
     if (tag === 'template' && keepTemplate) return open + markupOnly(body, { keepStyle, keepTemplate }) + close;
-    return tag === 'style' && keepStyle ? m : open + blank(body) + close;
+    return (tag === 'style' && keepStyle) || (tag === 'script' && keepJsonLd && isJsonLd(open)) ? m : open + blank(body) + close;
   });
 }
 
@@ -196,6 +198,16 @@ function* scanTags(html) {
     i = j;
   }
 }
+
+/** True for a <script> start tag whose type is JSON-LD. */
+function isJsonLd(openTag) {
+  const [tag] = scanTags(openTag);
+  return tag.attrs.get('type')?.value.trim().toLowerCase() === 'application/ld+json';
+}
+
+const relsOf = (attrs) => (attrs.get('rel')?.value ?? '').toLowerCase().split(/\s+/);
+// A refresh with only a delay (content="30") reloads the same page, so it is not a redirect.
+const isDelayOnly = (content) => /^\s*[\d.]*\s*$/.test(content);
 
 const NAMED = Object.assign(Object.create(null), { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' });
 // Latin-1 named entities, U+00A0 to U+00FF in order.
@@ -251,7 +263,6 @@ export function checkDocs(root) {
   root = resolve(root);
   const files = gitFiles(root) ?? walk(root);
   const fileSet = new Set(files);
-  const topDirs = new Set(files.filter((f) => f.includes('/')).map((f) => f.split('/')[0]));
   const failures = [];
   const texts = new Map();
   const idCache = new Map();
@@ -264,27 +275,22 @@ export function checkDocs(root) {
     return idCache.get(rel);
   };
 
+  const pageTags = (rel) => [...scanTags(markupOnly(read(rel)))];
+  const isRedirect = (rel) =>
+    pageTags(rel).some(({ name, attrs }) => name === 'meta' && attrs.get('http-equiv')?.value.toLowerCase() === 'refresh' && !isDelayOnly(attrs.get('content')?.value ?? ''));
+  const isNoindex = (rel) => pageTags(rel).some(({ name, attrs }) => name === 'meta' && attrs.get('name')?.value.toLowerCase() === 'robots' && /\bnoindex\b/i.test(attrs.get('content')?.value ?? ''));
+  // Every HTML file to index: not a redirect, a "noindex" page, the 404 page or a Google verification file.
+  const contentPages = new Set(files.filter((f) => /\.html?$/i.test(f) && !/^(?:404|google[0-9a-f]+)\.html$/.test(f) && !isRedirect(f) && !isNoindex(f)));
+  const pageUrl = (rel) => SITE_URL + rel.replace(/(^|\/)index\.html$/, '$1');
+
   function checkRef(fromRel, rawRef, kind, pos) {
     // Callers pass refs with HTML entities already decoded.
     // Browsers drop tabs and newlines inside URLs.
     let ref = rawRef.replace(/[\t\n\r]/g, '').replace(/^[\f ]+|[\f ]+$/g, '');
     // A URL on the site's own base is a path from the docs root.
     const own = ref.match(SITE_BASE_RE);
-    // Hosts ignore case, but the project path does not; near misses of the base are typos.
-    const slug = ref.match(/^(?:https?:)?\/\/factory-labs\.github\.io(?::\d+)?\/([^/?#]*)/i)?.[1];
-    if (CUSTOM_DOMAIN_RE.test(ref)) {
-      failures.push({ file: fromRel, ...pos, check: kind, message: `"${rawRef}": docs.punk.fun is not live; use a relative link` });
-      return;
-    }
-    // A typo of the project path, or a site page with the project path dropped.
-    const dropped = !!slug && (topDirs.has(slug) || [slug, `${slug}.html`, `${slug}/index.html`].some((f) => fileSet.has(f)));
-    // Compare the slug without an extension, so "punkdotfun-docs.html" counts as a near miss.
-    const bare = (slug ?? '').toLowerCase().replace(/\.[a-z0-9]+$/, '');
-    // A slug with a file extension (pricing.html) is a page, so the project path is missing.
-    const pageSlug = !!slug && /\.[a-z0-9]+$/i.test(slug);
-    const nearMiss = slug !== undefined && (editDistance(bare, 'punkdotfun-docs') <= 2 || dropped || pageSlug);
-    if (nearMiss && !(own && own[0].includes('/punkdotfun-docs'))) {
-      failures.push({ file: fromRel, ...pos, check: kind, message: `"${rawRef}" looks like this site but is not its base URL` });
+    if (!own && (SITE_HOST_RE.test(ref) || NEAR_MISS_RE.test(ref))) {
+      failures.push({ file: fromRel, ...pos, check: kind, message: `"${rawRef}" must start with ${SITE_URL}` });
       return;
     }
     if (own) ref = ref.slice(own[0].length).replace(/^(?=[?#]|$)/, './');
@@ -292,7 +298,7 @@ export function checkDocs(root) {
       failures.push({ file: fromRel, ...pos, check: kind, message: `"${rawRef}" is not a file` });
       return;
     }
-    if (ref === '' || ref === '#' || EXTERNAL_RE.test(ref)) return;
+    if (ref === '' || ref === '#' || (!own && EXTERNAL_RE.test(ref))) return;
     const hashAt = ref.indexOf('#');
     const fragment = hashAt === -1 ? null : ref.slice(hashAt + 1);
     let path = (hashAt === -1 ? ref : ref.slice(0, hashAt)).split('?')[0];
@@ -305,7 +311,7 @@ export function checkDocs(root) {
 
     let target = fromRel;
     if (path.startsWith('/') && !own) {
-      // The site is served from a sub-path (a GitHub project page), so "/x" skips the base.
+      // "/x" works on the live domain but not when a page is opened from a local folder.
       failures.push({ file: fromRel, ...pos, check: kind, message: `"${rawRef}" is root-absolute; use a relative path` });
       return;
     }
@@ -396,6 +402,11 @@ export function checkDocs(root) {
         failures.push({ file: rel, ...at(m.index + m[1].length), check: 'dash', message: `${name} escape "${escape}" (use a plain hyphen)` });
       }
     }
+    if (ext !== '.mjs') {
+      for (const m of text.matchAll(OLD_BASE_RE)) {
+        failures.push({ file: rel, ...at(m.index), check: 'domain', message: `old address "${m[0]}" (use ${SITE_URL})` });
+      }
+    }
     const prose = text.replace(URL_TOKEN_RE, (u) => ' '.repeat(u.length));
     for (const m of prose.matchAll(BRAND_RE)) {
       failures.push({ file: rel, ...at(m.index), check: 'brand', message: `"${m[0].replace(/\s+/g, ' ')}" (write punk.fun)` });
@@ -419,11 +430,114 @@ export function checkDocs(root) {
       for (const m of markupOnly(text, { keepStyle: true, keepTemplate: true }).matchAll(STYLE_BLOCK_RE)) checkCssUrls(rel, m[2], m.index + m[1].length, at);
     }
     if (ext === '.css') checkCssUrls(rel, text, 0, at);
+    if (ext === '.html' || ext === '.htm') {
+      checkJsonLd(rel, text, at);
+      if (contentPages.has(rel) && !pageTags(rel).some((t) => t.name === 'link' && t.attrs.has('href') && relsOf(t.attrs).includes('canonical'))) {
+        failures.push({ file: rel, line: 1, col: 1, check: 'domain', message: `no canonical link (use ${pageUrl(rel)})` });
+      }
+    }
+  }
+  checkDomainFiles();
+
+  /** Checks that a URL is on the custom domain (or, if allowed, the app) and that its page ('link') or file ('asset') exists. */
+  function checkSiteUrl(rel, url, kind, pos, { allowApp = false } = {}) {
+    if (allowApp && url.startsWith(APP_URL)) return;
+    if (!url.startsWith(SITE_URL)) {
+      failures.push({ file: rel, ...pos, check: 'domain', message: `"${url}" must start with ${SITE_URL}` });
+      return;
+    }
+    if (kind === 'asset' && /(?:^|\/|\.html?)$/i.test(url.slice(SITE_URL.length).split(/[?#]/)[0])) {
+      failures.push({ file: rel, ...pos, check: kind, message: `"${url}" is a page, not a file` });
+      return;
+    }
+    checkRef(rel, url, kind, pos);
+  }
+
+  /** Checks the URLs in each JSON-LD block, and that a top-level item on a content page has the page's own "url". */
+  function checkJsonLd(rel, text, at) {
+    const blocks = [...markupOnly(text, { keepJsonLd: true }).matchAll(SCRIPT_BLOCK_RE)].filter((m) => isJsonLd(m[1]));
+    let hasOwnUrl = false;
+    let parsed = true;
+    for (const block of blocks) {
+      const start = block.index + block[1].length;
+      let data;
+      try {
+        data = JSON.parse(block[2]);
+      } catch (e) {
+        failures.push({ file: rel, ...at(start), check: 'domain', message: `JSON-LD does not parse: ${e.message.replace(/\s+/g, ' ')}` });
+        parsed = false;
+        continue;
+      }
+      const items = [data].flat().flatMap((d) => d?.['@graph'] ?? d);
+      if (items.some((item) => item?.url === pageUrl(rel))) hasOwnUrl = true;
+      const visit = (value, key) => {
+        if (Array.isArray(value)) value.forEach((v) => visit(v, key));
+        // The "url" of a nested logo or image object is the file itself.
+        else if (value && typeof value === 'object') Object.entries(value).forEach(([k, v]) => visit(v, k === 'url' && LD_ASSET_KEYS.has(key) ? key : k));
+        else if (typeof value === 'string' && (LD_PAGE_KEYS.has(key) || LD_ASSET_KEYS.has(key))) {
+          // An "@id" fragment such as "#website" names an entity, not an id on the page.
+          const url = key === '@id' && value.startsWith(SITE_URL) ? value.split('#')[0] : value;
+          const pos = at(start + Math.max(0, block[2].indexOf(JSON.stringify(value))));
+          checkSiteUrl(rel, url, LD_ASSET_KEYS.has(key) ? 'asset' : 'link', pos, { allowApp: key === 'url' });
+        }
+      };
+      visit(data, '');
+    }
+    if (contentPages.has(rel) && parsed && !hasOwnUrl) {
+      failures.push({ file: rel, ...at(blocks[0]?.index ?? 0), check: 'domain', message: `no JSON-LD item has this page's address as its "url" (${pageUrl(rel)})` });
+    }
+  }
+
+  /** Checks a canonical or og:url, which must be the page's own address unless the page is a redirect. */
+  function checkPageUrl(rel, url, pos) {
+    const self = pageUrl(rel);
+    if (!contentPages.has(rel) || url === self || !url.startsWith(SITE_URL)) checkSiteUrl(rel, url, 'link', pos);
+    else failures.push({ file: rel, ...pos, check: 'domain', message: `"${url}" is not this page's address (${self})` });
+  }
+
+  /** Checks CNAME, robots.txt, sitemap.xml and llms.txt against the custom domain and the site's pages. */
+  function checkDomainFiles() {
+    const fail = (file, message, pos = { line: 1, col: 1 }) => failures.push({ file, ...pos, check: 'domain', message });
+    const present = (file) => {
+      if (!fileSet.has(file)) fail(file, 'missing from the docs root');
+      return fileSet.has(file);
+    };
+    if (present('CNAME') && read('CNAME').replace(/\r?\n$/, '') !== DOMAIN) fail('CNAME', `must contain only ${DOMAIN}`);
+    if (present('robots.txt')) {
+      const maps = [...read('robots.txt').matchAll(/^[ \t]*sitemap[ \t]*:[ \t]*(.*?)[ \t\r]*$/gim)].map((m) => m[1]);
+      if (maps.length !== 1 || maps[0] !== `${SITE_URL}sitemap.xml`) fail('robots.txt', `must have one line "Sitemap: ${SITE_URL}sitemap.xml"`);
+      if (/^[ \t]*disallow[ \t]*:[ \t]*[^\s#]/im.test(read('robots.txt'))) fail('robots.txt', 'must not block any page');
+    }
+    const lists = [
+      ['sitemap.xml', /<loc>\s*([^<]*?)\s*<\/loc>/g, false],
+      // Reads only the address, so a link title or spaces cannot hide a link.
+      ['llms.txt', /\]\(\s*<?([^)\s>]*)/g, true],
+    ];
+    for (const [file, re, allowApp] of lists) {
+      if (!present(file)) continue;
+      // A commented-out entry lists nothing.
+      const text = read(file).replace(/<!--[\s\S]*?-->/g, blank);
+      const at = lineIndex(text);
+      const urls = [...text.matchAll(re)];
+      const addresses = new Set([...contentPages].map(pageUrl));
+      const listed = new Set(urls.map((m) => m[1]));
+      for (const address of addresses) if (!listed.has(address)) fail(file, `does not list ${address}`);
+      for (const m of urls) {
+        const pos = at(m.index + m[0].indexOf(m[1]));
+        const before = failures.length;
+        checkSiteUrl(file, m[1], 'link', pos, { allowApp });
+        if (failures.length > before || !m[1].startsWith(SITE_URL)) continue;
+        // llms.txt may also link to a section of a page; both may list other files, such as a PDF.
+        const address = file === 'llms.txt' ? m[1].split('#')[0] : m[1];
+        const isFile = /\.(?!html?$)[a-z0-9]+$/i.test(address.slice(SITE_URL.length));
+        if (!addresses.has(address) && !isFile) fail(file, `"${m[1]}" is not the canonical address of a page to index`, pos);
+      }
+    }
   }
 
   /** Checks one href, src, srcset, poster or style attribute found at offset index. */
   function checkAttr(rel, attr, { raw, value }, valueAt, at, tagName, attrs) {
-    const rels = (attrs.get('rel')?.value ?? '').toLowerCase().split(/\s+/);
+    const rels = relsOf(attrs);
     const pageAttr =
       attr === 'action' || attr === 'formaction' || FRAME_TAGS.has(tagName) || (attr === 'href' && (tagName === 'a' || tagName === 'area' || (tagName === 'link' && rels.some((r) => PAGE_RELS.has(r)))));
     // An empty page link points at the page itself; an empty asset (src, <link rel=stylesheet>) loads nothing.
@@ -440,19 +554,23 @@ export function checkDocs(root) {
       const isPage = pageAttr && (folder || /\.html?$/i.test(path) || !posix.basename(path).includes('.'));
       // href="#id" on any element (such as SVG <use>) is a same-document reference.
       const local = attr === 'href' && value.trim().startsWith('#');
+      if (tagName === 'link' && attr === 'href' && rels.includes('canonical')) {
+        checkPageUrl(rel, value.trim(), at(valueAt));
+        return;
+      }
       checkRef(rel, value, isPage || local ? 'link' : 'asset', at(valueAt));
     }
   }
 
-  /** Checks a meta refresh target and the site's own og:image and og:url. */
+  /** Checks a meta refresh target and the site's own og:image, twitter:image and og:url. */
   function checkMeta(rel, attrs, index, at) {
     const content = attrs.get('content');
     if (!content) return;
     const pos = at(index + content.offset);
     const prop = (attrs.get('property') ?? attrs.get('name'))?.value.toLowerCase();
     if (META_URL_PROPS.has(prop)) {
-      // checkRef checks this site's URLs, fails near misses of its base, and lets real external hosts through.
-      checkRef(rel, content.value, prop === 'og:url' ? 'link' : 'asset', pos);
+      if (prop === 'og:url') checkPageUrl(rel, content.value.trim(), pos);
+      else checkSiteUrl(rel, content.value.trim(), 'asset', pos);
     } else if (attrs.get('http-equiv')?.value.toLowerCase() === 'refresh') {
       checkRefresh(rel, content.value, pos);
     }
@@ -460,8 +578,7 @@ export function checkDocs(root) {
 
   /** Checks the target of a meta refresh redirect, and fails one it cannot read. */
   function checkRefresh(rel, content, pos) {
-    // A delay alone (content="30") is a timed reload of the same page, which is valid.
-    if (/^\s*[\d.]*\s*$/.test(content)) return;
+    if (isDelayOnly(content)) return;
     const target = content.match(REFRESH_TARGET_RE);
     const url = target ? (target[2] ?? target[4]).trim() : null;
     if (url === '') failures.push({ file: rel, ...pos, check: 'link', message: 'meta refresh has an empty URL, so the page reloads itself' });
