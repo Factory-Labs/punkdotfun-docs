@@ -146,22 +146,23 @@
     </figure>
 
     <h3 id="presets">The six presets</h3>
-    <p>The presets differ mainly in price: where the price opens, the lowest it can fall to, and how fast it falls while nobody buys. <strong>Pico</strong> also takes steeper steps from batch to batch. Bigger presets open at a higher price, so the whole token is valued higher from the start. Pick a smaller one if you're testing or expect a small crowd, and a bigger one if your launch is already well known.</p>
+    <p>The presets differ mainly in price: where the price opens, the lowest it can fall to, and how fast it falls inside a batch. On <strong>Pico</strong>, the speed of the fall also doubles with each new batch, where the other presets raise it by 10%. Bigger presets open at a higher price, so the whole token is valued higher from the start. Pick a smaller one if you're testing or expect a small crowd, and a bigger one if your launch is already well known.</p>
     <div class="table-wrap">
     <table>
-        <thead><tr><th>Preset</th><th>Opening price</th><th>Price floor</th><th>Reaches the floor if nobody buys</th></tr></thead>
+        <thead><tr><th>Preset</th><th>Opening price</th><th>Price floor</th><th>First batch reaches the floor if nobody buys</th></tr></thead>
         <tbody>
             <tr><td><strong>Pico</strong></td><td>0.025518 gwei</td><td>0.0025518 gwei</td><td>About 3 hours</td></tr>
-            <tr><td><strong>Nano</strong></td><td>1 gwei</td><td>0.1 gwei</td><td>About 3 hours</td></tr>
-            <tr><td><strong>Micro</strong></td><td>2.5 gwei</td><td>0.25 gwei</td><td>About 2 hours</td></tr>
-            <tr><td><strong>Small</strong></td><td>5 gwei</td><td>0.5 gwei</td><td>About 1.5 hours</td></tr>
-            <tr><td><strong>Standard</strong> (picked for you)</td><td>10 gwei</td><td>1 gwei</td><td>About 58 minutes</td></tr>
-            <tr><td><strong>Large</strong></td><td>30 gwei</td><td>3 gwei</td><td>About 58 minutes</td></tr>
+            <tr><td><strong>Nano</strong></td><td>0.135 gwei</td><td>0.0135 gwei</td><td>About 2 hours</td></tr>
+            <tr><td><strong>Micro</strong></td><td>0.64 gwei</td><td>0.064 gwei</td><td>About 1 hour</td></tr>
+            <tr><td><strong>Small</strong></td><td>1.28 gwei</td><td>0.128 gwei</td><td>About 1.5 hours</td></tr>
+            <tr><td><strong>Standard</strong> (picked for you)</td><td>2.56 gwei</td><td>0.256 gwei</td><td>About 1 hour</td></tr>
+            <tr><td><strong>Large</strong></td><td>7.68 gwei</td><td>0.768 gwei</td><td>About 2 hours</td></tr>
         </tbody>
     </table>
     </div>
-    <p>Prices are per token. A gwei is a billionth of an ETH, so Standard opens at 0.00000001 ETH a token. Each preset shows the same price as the token's value, called the opening FDV. It's in dollars when the app can read the price of ETH, so it moves with that price, and in ETH when it can't.</p>
-    <p>All six presets share the rest: a first batch of 25 million tokens, each batch twice the size of the last, a sale timeout of 1 day, a 1x launch price multiplier and a 5% creator fee, which is 5% of the liquidity reserve or 2.5% of total supply. Every preset except Pico also opens each batch at 1.3 times the last one's average price and has decay growth of 1.1x. Pico uses 2 times and 2x instead. Each setting is explained under <a href="#advanced">Step 3</a>. Press the <strong>i</strong> on a preset to see its numbers before you pick it.</p>
+    <p>On every preset except Pico, later batches can take much longer to reach the floor, because the opening price can double from one batch to the next while the decay rate rises by only 10%. The last batch can need up to about 12 hours on Micro and Standard, 18 hours on Small, and just over 24 hours on Nano and Large. A sale lasts about 24 hours at most, and the earlier batches use some of that time, so the sale can end before a later batch reaches the floor. On Nano and Large, a last batch that opens at its highest possible price can't reach the floor in time.</p>
+    <p>Prices are per token. A gwei is a billionth of an ETH, so Standard opens at 0.00000000256 ETH a token. Each preset shows the same price as the token's value, called the opening FDV. It's in dollars when the app can read the price of ETH, so it moves with that price, and in ETH when it can't.</p>
+    <p>All six presets share the rest: a first batch of 25 million tokens, each batch twice the size of the last, each batch opening at 2 times the last one's average price, a sale timeout of 1 day, a 1x launch price multiplier and a 5% creator fee, which is 5% of the liquidity reserve or 2.5% of total supply. Decay growth is 1.1x on every preset except Pico, which uses 2x. Each setting is explained under <a href="#advanced">Step 3</a>. Press the <strong>i</strong> on a preset to see its numbers before you pick it.</p>
     <p>Some networks have their own limits on these settings. If a preset is outside them, it says <strong>Not allowed here</strong> and you can't pick it.</p>
 
     <h3 id="sale-start">Sale start</h3>
@@ -179,7 +180,7 @@
     <h2 id="advanced">Step 3: Advanced</h2>
     <p>You don't need this unless you want a different shape of sale. Press the <strong>Advanced</strong> bar under the presets to set every number yourself. It opens the Advanced settings, starting from the preset you had picked, so you only change what you want. The bar then says which preset you started from, such as <strong>From Standard</strong>. While your numbers still match that preset, pressing the bar again closes it and goes back to the preset, if this network allows it. Once you change a number, the bar shows <strong>CUSTOM</strong> and stays open. Set it back and the bar can close again. To drop your own numbers, pick a preset.</p>
     <figure class="shot">
-        <img src="img/launch-advanced.webp" alt="The Advanced bar open under the six presets, reading From Standard, with its four sections closed: Sale timeout at 7200 blocks, about 1 day; Pricing at 0.00000001 ETH open and 0.000000001 ETH floor; Batches at 25M first batch, 2x size, 1.3x price and 1.1x decay; and Post-sale and fees at 1x launch price and 5% creator fee" loading="lazy">
+        <img src="img/launch-advanced.webp" alt="The Advanced bar open under the six presets, reading From Standard, with its four sections closed: Sale timeout at 7200 blocks, about 1 day; Pricing at 0.00000000256 ETH open and 0.000000000256 ETH floor; Batches at 25M first batch, 2x size, 2x price and 1.1x decay; and Post-sale and fees at 1x launch price and 5% creator fee" loading="lazy">
         <figcaption>The Advanced bar open, with all four sections closed. Sale timeout and Pricing open by default. A closed section sums up its settings, and you open it to change them.</figcaption>
     </figure>
     <p>Advanced has four sections. The table shows what each setting does and its value on Standard. The multiples also show their allowed range under each box.</p>
@@ -192,15 +193,15 @@
         </tbody>
         <tbody>
             <tr><th colspan="3" scope="rowgroup">Pricing</th></tr>
-            <tr><td>Opening price</td><td>The price per token at the start of the first batch, in ETH. The form shows roughly what that values the whole token at in dollars.</td><td>0.00000001 ETH</td></tr>
-            <tr><td>Price floor</td><td>Decay can never take the price below this, and it can't be above your opening price.</td><td>0.000000001 ETH, a tenth of the opening price</td></tr>
-            <tr><td>Price decay</td><td>How much the price drops each block inside a batch, until the batch sells out or reaches the floor. Buying doesn't pause it. Zero keeps it flat.</td><td>0.00000000003125 ETH per block, so the first batch reaches the floor in about an hour</td></tr>
+            <tr><td>Opening price</td><td>The price per token at the start of the first batch, in ETH. The form shows roughly what that values the whole token at in dollars.</td><td>0.00000000256 ETH</td></tr>
+            <tr><td>Price floor</td><td>Decay can never take the price below this, and it can't be above your opening price.</td><td>0.000000000256 ETH, a tenth of the opening price</td></tr>
+            <tr><td>Price decay</td><td>How much the price drops each block inside a batch, until the batch sells out or reaches the floor. Buying doesn't pause it. Zero keeps it flat.</td><td>0.00000000000768 ETH per block, so the first batch reaches the floor in about an hour</td></tr>
         </tbody>
         <tbody>
             <tr><th colspan="3" scope="rowgroup">Batches</th></tr>
             <tr><td>First batch size</td><td>How many tokens are in the first batch. At 25 million, the 500 million on sale fill in five batches.</td><td>25,000,000</td></tr>
             <tr><td>Batch size growth</td><td>How many times bigger each batch is than the last. 1.3x to 3x.</td><td>2x</td></tr>
-            <tr><td>Batch price growth</td><td>Each batch's opening price as a multiple of the average price paid in the batch before, weighted by tokens bought, not the batch's final price. Never below the price floor. 1.3x to 3x.</td><td>1.3x</td></tr>
+            <tr><td>Batch price growth</td><td>Each batch's opening price as a multiple of the average price paid in the batch before, weighted by tokens bought, not the batch's final price. Never below the price floor. 1.3x to 3x.</td><td>2x</td></tr>
             <tr><td>Decay growth</td><td>How the decay rate changes from batch to batch. Only matters if decay is above zero. 0.5x to 3x.</td><td>1.1x</td></tr>
         </tbody>
         <tbody>
