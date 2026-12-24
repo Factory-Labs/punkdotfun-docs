@@ -141,14 +141,14 @@
 
     <h2>Placing a buy</h2>
     <figure class="shot narrow">
-        <img src="img/buy-panel.webp" alt="The Buy Tokens panel with the current price and its FDV, 0.1 ETH entered, quick amounts, Price limit set to This batch, the Buy button and the estimated network fee" loading="lazy">
-        <figcaption>The Buy Tokens panel. Enter the ETH you want to spend, or tap one of the quick amounts. The network fee is estimated before you sign. Beneath the price you'll see roughly what the whole token would be worth in dollars at that price, its FDV.</figcaption>
+        <img src="img/buy-panel.webp" alt="The Buy Tokens panel with the current price and its FDV, 0.1 ETH entered, quick amounts, Price limit set to its default option, the Buy button and the estimated network fee" loading="lazy">
+        <figcaption>The Buy Tokens panel. Enter the ETH you want to spend, or tap one of the quick amounts. The network fee is estimated before you sign. Beneath the price you'll see roughly what the whole token would be worth in dollars at that price, its FDV. This screenshot shows the old Price limit labels, This batch and Any batch. The app now shows My price and No limit.</figcaption>
     </figure>
     <p>You enter an amount of ETH. The sale works out how many tokens that buys at the current price and records them against your wallet. That number of tokens is fixed from then on. Three things are worth knowing.</p>
 
     <h3>Your buy is capped at the price when you press Buy</h3>
     <p>By default your buy pays no more than the price shown when you press Buy. If the batch sells out before your transaction lands, your buy can still fill in a later batch, but only if that batch's price is at or below the price shown when you pressed Buy. If the price is higher, or the sale has sold out or ended, your buy is refused. Nothing is spent except gas.</p>
-    <p>That's <strong>Price limit</strong> set to <strong>This batch</strong>. If you'd rather have no price cap, set it to <strong>Any batch</strong>. Then your buy fills in whichever batch is open when it lands, at that batch's current price, as long as the sale is still open.</p>
+    <p>That's <strong>Price limit</strong> set to <strong>My price</strong>. If you'd rather have no price cap, set it to <strong>No limit</strong>. Then your buy fills in whichever batch is open when it lands, at that batch's current price, as long as the sale is still open.</p>
 
     <h3>You end up paying the batch's final price</h3>
     <p>Everyone in a batch pays the price the batch sold out at. If the price decayed after you bought, you keep your tokens and get the difference back in ETH once the sale sells out. <a href="pricing.html#one-price">Pricing</a> has a worked example.</p>
@@ -173,7 +173,7 @@
     <table>
         <thead><tr><th>Situation</th><th>What happens</th></tr></thead>
         <tbody>
-            <tr><td>The batch sells out before your buy lands</td><td>With This batch, your buy can still fill in a later batch if its price is at or below the price shown when you pressed Buy. If it's higher, or the sale has sold out or ended, your buy is refused and only gas is spent. If your buy was refused and the sale is still open, try again at the new price, or set Price limit to Any batch.</td></tr>
+            <tr><td>The batch sells out before your buy lands</td><td>With <strong>My price</strong>, your buy can still fill in a later batch if its price is at or below the price shown when you pressed Buy. If it's higher, or the sale has sold out or ended, your buy is refused and only gas is spent. If your buy was refused and the sale is still open, try again at the new price, or set <strong>Price limit</strong> to <strong>No limit</strong>.</td></tr>
             <tr><td>Your buy is bigger than what's left in the batch</td><td>You get what's left and the extra ETH comes back in the same transaction.</td></tr>
             <tr><td>The sale doesn't sell out by its deadline</td><td>Buying stops and you withdraw exactly what you paid.</td></tr>
             <tr><td>The final buy can't create the pool</td><td>That buy is rejected and the sale stays open. Nothing is left half-finished.</td></tr>
