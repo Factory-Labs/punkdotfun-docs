@@ -141,26 +141,27 @@
     <p>Either way, the important part is the same: trading doesn't open at the price the last batch paid.</p>
 
     <h2>A worked example</h2>
-    <p>Take a sale with a first batch of 500,000 tokens opening at 1 gwei per token, where each batch is twice the size and twice the price of the last, with no decay, and a creator fee of 5% of the reserve. These aren't the default settings, but they show the effect clearly.</p>
+    <p>Take a sale on <strong>Standard</strong>, the preset picked by default, where every batch sells out at its opening price, before the price has dropped at all. The first batch is 25 million tokens at 2.56 gwei each. Each batch after it opens at twice the price and is twice the size, except the fifth, which takes the last 125 million. The creator fee is the usual 5% of the reserve.</p>
 
     <figure class="diagram">
-        <img src="img/diagram-opening-price.svg" alt="Ten batches doubling in price from 1 to 512 gwei per token. The pool opens at the average, about 338 gwei, which is above the first nine batches and about 34% below the last.">
+        <img src="img/diagram-opening-price.svg" alt="Five batches doubling in price from 2.56 to 40.96 gwei per token. The pool opens at the average, 21.12 gwei, which is above the first four batches and about 48% below the last.">
     </figure>
 
     <div class="table-wrap">
     <table>
         <thead><tr><th></th><th>Figure</th></tr></thead>
         <tbody>
-            <tr><td>Total raised</td><td>About 169 ETH across 10 batches</td></tr>
-            <tr><td>Share raised in the last batch</td><td>74%</td></tr>
-            <tr><td>Price the last batch paid</td><td>512 gwei per token</td></tr>
-            <tr><td>Average price across the sale</td><td>About 338 gwei per token</td></tr>
-            <tr><td>Price the pool opens at</td><td>About 338 gwei per token</td></tr>
+            <tr><td>Total raised</td><td>10.56 ETH across 5 batches</td></tr>
+            <tr><td>Share raised in the last batch</td><td>About 48%</td></tr>
+            <tr><td>Price the last batch paid</td><td>40.96 gwei per token</td></tr>
+            <tr><td>Average price across the sale</td><td>21.12 gwei per token</td></tr>
+            <tr><td>Price the pool opens at</td><td>21.12 gwei per token</td></tr>
         </tbody>
     </table>
     </div>
 
-    <p>So the last batch, which is three quarters of the money in the sale, starts about 34% below what it paid before anyone has traded. Earlier batches start above what they paid. This isn't a bug or a fee, it's arithmetic: the average is always below the top of a rising price ladder.</p>
+    <p>So the last batch, which is nearly half of the money in the sale, starts about 48% below what it paid before anyone has traded. Earlier batches start above what they paid, though the fourth is only about 3% up. This isn't a bug or a fee, it's arithmetic: the average is always below the top of a rising price ladder.</p>
+    <p>The gap in this example is the same on all six presets, because they share the same batch sizes and price steps. On a real sale it can be smaller or bigger, because the price drops while a batch waits for buyers.</p>
 
     <figure class="shot wide">
         <img src="img/sale-soldout.webp" alt="A sold-out sale whose chart has a dashed average-paid line at an FDV of $84.8K, well below the last batch's bar" loading="lazy">
@@ -176,7 +177,7 @@
     <p>A creator can choose to open the pool above the average by putting fewer reserve tokens into it and burning the rest. This is the <strong>launch price multiplier</strong> in the <strong>Post-sale &amp; fees</strong> section of the launch form's <a href="launch-a-token.html#advanced">Advanced</a> settings, anywhere from 1x to 3x. Every preset uses 1x.</p>
     <ul>
         <li>At <strong>1x</strong>, the default, nothing is burned.</li>
-        <li>At <strong>1.5x</strong>, a third of the pool's tokens are burned and the pool opens 1.5 times higher. In the worked example above, that's roughly where the last batch breaks even.</li>
+        <li>At <strong>2x</strong>, half of the pool's tokens are burned and the pool opens at twice the price. In the worked example above, that's roughly where the last batch breaks even.</li>
         <li>Above 1x the pool is thinner, because it holds fewer tokens. You're buying price headroom, not depth, so the price moves more on each trade.</li>
     </ul>
     <p>The burned tokens are destroyed for good, which lowers the total supply. It doesn't change how many tokens buyers or the creator receive, but the creator's tokens become a bigger share of the smaller supply, and the app shows that share.</p>
