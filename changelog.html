@@ -113,6 +113,26 @@
     <h1>Changelog</h1>
     <p class="lead">What's new on punk.fun, newest first. Each update lists the changes you can see in the app, grouped by who they help.</p>
 
+    <h2 id="2027-01-01"><time datetime="2027-01-01">1 January 2027</time></h2>
+
+    <h3>For creators</h3>
+    <ul>
+        <li><strong>Updated Launch and Pool guides.</strong> The worked example and diagram in <a href="the-pool.html">The pool at sellout</a> now use the live <strong>Standard</strong> preset, and the launch price multiplier example is now 2x. <a href="launch-a-token.html">Launch a token</a> now says when you can still resume an interrupted launch. It also explains the "Now" start for a wallet that can't batch and needs 4 confirmations: 25 blocks (about 5 minutes) after you press <strong>Launch Token</strong> and any upload of your image and details finishes.</li>
+        <li><strong>Tighter image upload security.</strong> Image and details uploads on <code>/launch</code> now only work with a wallet signature made for <code>punk.fun</code> and the network it runs on. The older kind, which named neither, is refused.</li>
+    </ul>
+
+    <h3>For buyers</h3>
+    <ul>
+        <li><strong>Updated Buy guide labels.</strong> <a href="buy-in-an-auction.html">Buy in an auction</a>, <a href="pricing.html">Pricing</a> and the <a href="glossary.html">Glossary</a> now use the Buy box's current <strong>Price limit</strong> labels, <strong>My price</strong> and <strong>No limit</strong>. The <a href="faq.html">FAQ</a> now says <strong>No limit</strong> too. Two screenshots still show the old labels, and their captions say so.</li>
+        <li><strong>Steadier Phantom mobile reconnects.</strong> When Phantom reconnects on a phone, the page now handles failed connection requests, storage it can't read and bad account addresses, instead of leaving an unhandled error. If it can't read storage, the wallet waits for your tap instead of reconnecting by itself.</li>
+        <li><strong>Points card on Profile.</strong> Connected wallets now see a Points card on Profile with their all-time total, alongside the total in the top bar. The (i) tip beside your points now shows the total and any Bonus too. For now, the total is the Bonus alone: 10,000 points for personal wallets (including EIP-7702 ones) and Safe wallets that held a Milady Maker at the end of 24 October 2026 (UTC), and 0 for everyone else.</li>
+    </ul>
+
+    <h3>AI &amp; polish</h3>
+    <ul>
+        <li><strong>Security updates and Buy box checks.</strong> Updated the page router and two libraries that wallet software uses, to clear 17 security alerts. A new test checks that one change in a Buy box makes no more than five network calls when the network responds normally. For half of page visits, the Buy box now also sends our error monitoring service timings for network fee checks, and whether they failed. Nothing changes on screen.</li>
+    </ul>
+
     <h2 id="2026-12-28"><time datetime="2026-12-28">28 December 2026</time></h2>
 
     <h3>For creators</h3>
